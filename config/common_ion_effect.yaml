@@ -1,0 +1,161 @@
+# ============================================================
+# 第 05 期：同离子效应 —— 往醋酸里加醋酸钠，酸性反而变弱？
+# 由主题自动生成（chem-viz-episode-builder），仅演示，未切 ACTIVE
+# ============================================================
+# 拆段说明：本期 6 段。核心是"加入相同离子 → 平衡向电离的反向移动 →
+# 弱电解质电离度下降"。段2 球棍分子用 micro_mode: common_ion（水解的逆过程：
+# 醋酸根结合 H⁺ 变回醋酸），段3 的 v-t 曲线恰好贴合平衡左移，段4 量化电离度。
+# 末段固定 outro。
+# ============================================================
+meta:
+  series: "你没见过的化学"
+  episode_no: "05"
+  title: "同离子效应"
+  hook: "往醋酸里加盐，酸性反而变弱"
+  watermark: false
+
+style:
+  bg: "#0A1526"
+  panel: "#132238"
+  panel_line: "#2E4A6B"
+  text: "#EAF2FF"
+  text_dim: "#8FA8C8"
+  accent: "#FFC857"
+  no2: "#C1440E"
+  n2o4: "#9FB2C9"
+  ox: "#E8552F"
+  nitro: "#3E6FB0"
+  nh3: "#FFC857"
+  font_cn: "Noto Sans CJK SC"
+  font_small: 18
+  font_body: 24
+  font_caption: 24
+  font_accent: 28
+  font_heading: 34
+  font_formula: 30
+  font_formula_long: 22
+  max_hold: 1.6
+
+  rich_text: true
+  highlight_words:
+    - "同离子"
+    - "电离"
+    - "电离度"
+    - "醋酸钠"
+    - "左移"
+    - "平衡"
+  highlight_color: "#FFC857"
+  gold_outline: "#6B4410"
+  outline_width: 1.5
+  heading_boost: 1.12
+  motion: true
+
+segments:
+  # ---- 01 现象引入：反常识设问 ----
+  - kind: hook
+    dur: 5
+    transition:
+      number: "01"
+      title: "加盐酸变弱"
+      en: "SALT WEAKENS ACID"
+      dur: 1.6
+    eyebrow: "同离子 · 05"
+    line1: "往醋酸里加盐"
+    line2: "酸性反而变弱？"
+    gas_color: "ox"              # 注射器装橙色液体（代表醋酸溶液）
+
+  # ---- 02 微观视角：球棍分子——同离子把 H⁺ 挤回醋酸分子 ----
+  # micro_mode: common_ion = 水解的逆过程。组件会画醋酸根 + 游离 H⁺，
+  # 动态演示 H⁺ 飞向醋酸根结合成 CH₃COOH，负电荷消失 → c(H⁺)下降。
+  # 图例/产物标注文案从配置读取；不写则回退水解默认，其它主题不受影响。
+  - kind: particle
+    dur: 12
+    transition:
+      number: "02"
+      title: "离子挤回去"
+      en: "IONS PUSH BACK"
+      dur: 1.6
+    formula: "CH₃COO⁻ + H⁺ ⇌ CH₃COOH"
+    sub: "02  加入同离子，平衡左移"
+    caption: "同离子一多，H⁺ 被挤回醋酸分子"
+    micro: true
+    micro_mode: "common_ion"
+    micro_legend: ["H⁺  氢离子", "CH₃COO⁻  醋酸根"]
+    micro_legend_kinds: ["hplus", "acetate"]
+    micro_products: ["→ CH₃COOH  醋酸分子"]
+    conclusion: "c(H⁺)↓ → 电离度下降"
+    particles:                   # micro 模式不用，保留字段兼容
+      a: { color: "nitro", radius: 0.055, opacity: 0.9, normal: 18, compressed: 8 }
+      b: { color: "nh3",   radius: 0.045, opacity: 0.9, normal: 8,  compressed: 20 }
+
+  # ---- 03 动态平衡：加同离子后 v逆 突增，收敛到新平衡 ----
+  - kind: equilibrium
+    dur: 12
+    transition:
+      number: "03"
+      title: "平衡往左移"
+      en: "SHIFTS LEFT"
+      dur: 1.6
+    curve_anim: true
+    curve_grow: 5.0
+    curve_stages:
+      - {at: 0.0,  text: "起初 · 电离与结合一样快"}
+      - {at: 0.42, text: "加同离子 · 结合速率猛增"}
+      - {at: 0.85, text: "新平衡 · H⁺ 更少，电离度更低"}
+    question: "加进去的离子，去哪了？"
+    formula: "v 结合 > v 电离 → 左移"
+    caption: "同离子让结合更快，平衡往左移"
+
+  # ---- 04 量化结果：电离度随同离子用量下降 ----
+  - kind: bars
+    dur: 14
+    transition:
+      number: "04"
+      title: "越加越不电离"
+      en: "LESS DISSOCIATION"
+      dur: 1.6
+    bar_anim: true
+    bar_grow: 0.9
+    moment: "加同离子后的电离度"
+    formula: "同离子越多 · 电离度越低"
+    caption: "加得越多，醋酸越不电离"
+    # 三阶段：[标签, 电离度α, c(H⁺)]
+    bar_stages:
+      - ["纯醋酸", 1.8, 1.9]
+      - ["加少量", 1.0, 0.8]
+      - ["加多点", 0.45, 0.3]
+    bar_swatches: ["ox", "nitro", "n2o4"]
+    bar_color_a: "ox"            # 橙柱 = 电离度 α
+    bar_color_b: "nitro"         # 蓝柱 = H⁺
+    bar_top_labels: ["α", "H⁺"]  # 柱顶用化学符号，不复用浓度数字
+
+  # ---- 05 规律原理：加谁压谁 ----
+  - kind: lechatelier
+    dur: 9
+    transition:
+      number: "05"
+      title: "加谁压谁"
+      en: "ADD IT SUPPRESS IT"
+      dur: 1.6
+    label: "同离子效应"
+    line1: "加入相同离子，平衡往电离的反向移动"
+    line2: "弱电解质的电离度，就被压下来了"
+    formula: "加 CH₃COO⁻ → 电离度↓"
+
+  # ---- 06 末段 互动测验（固定）----
+  - kind: outro
+    dur: 6
+    transition:
+      number: "06"
+      title: "轮到你了"
+      en: "YOUR TURN"
+      dur: 1.6
+    question: "氨水里加氯化铵，c(OH⁻) 怎么变？"
+    opt_a: "A  变大"
+    opt_b: "B  变小"
+    cta: "评论区告诉我"
+
+audio:
+  enabled: false
+  bgm: "assets/bgm.mp3"
+  volume: 0.18

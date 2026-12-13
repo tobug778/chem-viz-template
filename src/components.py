@@ -372,9 +372,19 @@ def micro_process(cfg, seg):
         bw, _, _, _ = _water_molecule(bp, 0.115, col_o, col_h, opacity=0.26, glow=False)
         bg.add(bw)
 
-    # 反应物主角摆在面板内：醋酸根偏左，水分子偏右（带辉光立体球）
-    water, o_pos, h_positions, h_dots = _water_molecule((1.05, 0.85), 0.20, col_o, col_h)
-    acetate, o_top = _acetate_molecule((-1.05, 0.75), 0.20, col_c, col_o, col_h)
+    # 反应物主角摆位（带辉光立体球）。两种微观模式：
+    #   hydrolysis（默认，盐的水解）：醋酸根偏左 + 水分子偏右，动画演示夺 H⁺；
+    #   common_ion（同离子效应）：只画醋酸根，右侧一个游离 H⁺ 飞入结合成醋酸。
+    mode = seg.get("micro_mode", "hydrolysis")
+    if mode == "common_ion":
+        acetate, o_top = _acetate_molecule((-1.05, 0.75), 0.20, col_c, col_o, col_h)
+        h_positions = [(0.95, 0.85)]             # 游离 H⁺ 起点（右侧）
+        water = VGroup()                          # 本模式不画水分子
+        h_donor = None
+    else:
+        water, o_pos, h_positions, h_dots = _water_molecule((1.05, 0.85), 0.20, col_o, col_h)
+        acetate, o_top = _acetate_molecule((-1.05, 0.75), 0.20, col_c, col_o, col_h)
+        h_donor = h_dots[0]
 
     formula = txt(seg["formula"], _fs(s, "font_formula_long", 24), _color(s, "text"), bold=True)
     formula.move_to([0, 2.45, 0])
@@ -382,9 +392,14 @@ def micro_process(cfg, seg):
     sub.move_to([0, -1.35, 0])
 
     # 图例：球棍小示意 + 文字（参照参考图底部 NO₂/N₂O₄ 图例）
+    # 文案从 seg.micro_legend 读，默认水解版；同离子模式在配置里写自己的两条。
     def _legend_icon(kind):
         ic = VGroup()
-        if kind == "water":
+        if kind == "hplus":
+            # 同离子模式：一个金色 H⁺ 球（带 ⁺ 标记）
+            ic.add(_atom((0, 0, 0), 0.055, _color(s, "accent"), glow=False))
+            ic.add(txt("⁺", small, _color(s, "accent")).move_to([0.09, 0.09, 0]))
+        elif kind == "water":
             ic.add(_atom((0, 0.06, 0), 0.055, col_o, glow=False),
                    _atom((-0.07, 0.13, 0), 0.03, col_h, glow=False),
                    _atom((0.07, 0.13, 0), 0.03, col_h, glow=False))
@@ -394,13 +409,14 @@ def micro_process(cfg, seg):
                    _atom((0.06, -0.05, 0), 0.05, col_o, glow=False))
         return ic
     # 图例：两组各自成组→整体 arrange→限宽居中。这样文字再长也不会越出画面右缘。
-    legend_w_icon = _legend_icon("water")
-    legend_w = txt("H₂O  水分子", small, _color(s, "text_dim")).next_to(legend_w_icon, RIGHT, buff=0.10)
-    legend_w_grp = VGroup(legend_w_icon, legend_w)
-    legend_a_icon = _legend_icon("acetate")
-    legend_a = txt("CH₃COO⁻  醋酸根", small, _color(s, "text_dim")).next_to(legend_a_icon, RIGHT, buff=0.10)
-    legend_a_grp = VGroup(legend_a_icon, legend_a)
-    legend_grp = VGroup(legend_w_grp, legend_a_grp).arrange(RIGHT, buff=0.30)
+    legend_texts = seg.get("micro_legend", ["H₂O  水分子", "CH₃COO⁻  醋酸根"])
+    legend_kinds = seg.get("micro_legend_kinds", ["water", "acetate"])
+    groups = []
+    for i, lt in enumerate(legend_texts[:2]):
+        icon = _legend_icon(legend_kinds[i] if i < len(legend_kinds) else "acetate")
+        label = txt(lt, small, _color(s, "text_dim")).next_to(icon, RIGHT, buff=0.10)
+        groups.append(VGroup(icon, label))
+    legend_grp = VGroup(*groups).arrange(RIGHT, buff=0.30)
     legend_grp.scale_to_fit_width(3.20)     # 面板宽 3.7，限到 3.2 留边距
     legend_grp.move_to([0, -0.52, 0])
 
@@ -410,9 +426,9 @@ def micro_process(cfg, seg):
         Dot(point=[neg_pos[0], neg_pos[1], 0.0]), RIGHT, buff=0.04)
 
     g = VGroup(formula, panel, panel_deco, bg, water, acetate, sub, legend_grp, neg)
-    # 挂可动部件供动画引用：被夺的 H（水左侧那个）、受体氧（醋酸根羧基氧）
+    # 挂可动部件供动画引用：被夺/飞来的 H、受体氧（醋酸根羧基氧）
     g.h_flash = h_positions[0]
-    g.h_donor = h_dots[0]        # 被夺走的那个白色 H 球，动画里淡出（水→OH⁻）
+    g.h_donor = h_donor          # 水解模式=被夺的 H 球（淡出）；同离子模式=None
     g.neg_mark = neg             # 醋酸根负电荷，结合 H⁺ 后淡出
     g.acetate_o = o_top
     g.col_accent = _color(s, "accent")
@@ -453,10 +469,16 @@ def micro_process_anim(cfg, seg, group):
     halo_accept = Circle(radius=0.19, stroke_color=accent, stroke_width=2)
     halo_accept.move_to([ao[0], ao[1], 0.0])
 
-    # ⑤ 产物图示化标注：两个标注整体排布后限宽居中，避免左端箭头/右端文字被切。
-    lbl_acid = txt("→ CH₃COOH  醋酸分子", small, accent, bold=True)
-    lbl_oh = txt("→ OH⁻  氢氧根", small, _color(s, "nitro"), bold=True)
-    products_grp = VGroup(lbl_acid, lbl_oh).arrange(RIGHT, buff=0.25)
+    # ⑤ 产物图示化标注：整体排布后限宽居中，避免左端箭头/右端文字被切。
+    #    文案从 seg.micro_products 读（水解默认两条；同离子模式该配置里写自己的）。
+    product_texts = seg.get("micro_products", ["→ CH₃COOH  醋酸分子", "→ OH⁻  氢氧根"])
+    product_colors = [accent, _color(s, "nitro")]
+    product_labels = []
+    for pi, ptxt in enumerate(product_texts[:2]):
+        product_labels.append(txt(ptxt, small,
+                                  product_colors[pi] if pi < len(product_colors) else accent,
+                                  bold=True))
+    products_grp = VGroup(*product_labels).arrange(RIGHT, buff=0.25)
     products_grp.scale_to_fit_width(3.60)   # 画面安全宽约 4.0，留边距
     products_grp.move_to([0, -0.98, 0])
 
@@ -465,17 +487,19 @@ def micro_process_anim(cfg, seg, group):
                      _fs(s, "font_accent", 26), accent, bold=True)
     conclusion.move_to([0, -2.15, 0])
 
+    # ③ 的附加淡出：水解模式要让供体 H 球消失（水→OH⁻）；同离子模式无供体，跳过。
+    fade_donor = [FadeOut(group.h_donor)] if getattr(group, "h_donor", None) is not None else []
     steps = [
-        ([Create(halo_h)], 0.5),                                   # ① 圈出被夺的 H
+        ([Create(halo_h)], 0.5),                                   # ① 圈出被夺/飞来的 H
         ([FadeIn(flying), FadeIn(hlabel)], 0.4),                    # ② H⁺ 现身
         ([Transform(flying, flying_target),                         # ③ 飞向醋酸根：
-          Transform(hlabel, hlabel_target),                         #    原白 H 消失(水→OH⁻)，
-          FadeOut(group.h_donor), FadeOut(group.neg_mark)], 1.4),   #    负电荷消失(已成醋酸)
+          Transform(hlabel, hlabel_target)]                         #    负电荷消失(已成醋酸)，
+         + fade_donor + [FadeOut(group.neg_mark)], 1.4),            #    水解模式供体 H 也淡出
         ([FadeOut(halo_h), Create(halo_accept)], 0.5),              # ④ 高亮转移=成键
-        ([FadeIn(lbl_acid), FadeIn(lbl_oh)], 0.6),                  # ⑤ 产物标注
+        ([FadeIn(x) for x in product_labels], 0.6),                 # ⑤ 产物标注
         ([FadeIn(conclusion)], 0.6),                                # ⑥ 结论点题
     ]
-    created = [halo_h, flying, hlabel, halo_accept, lbl_acid, lbl_oh, conclusion]
+    created = [halo_h, flying, hlabel, halo_accept] + product_labels + [conclusion]
     return steps, created
 
 
